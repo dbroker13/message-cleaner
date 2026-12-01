@@ -42,15 +42,15 @@ def clean_device(device):
             }
 
     try:
-        print("Starting Driver")
+        logging.debug(f"{device_id}: Starting Driver")
         driver = webdriver.Remote(
             command_executor=APPIUM,
             options=options
         )
-        print("Driver Started")
+        logging.debug(f"{device_id}: Driver Started")
     except Exception as f:
-        print("Failed to start Android browser driver:")
-        print(f)
+        logging.error(f"{device_id}: Failed to start appium driver for {device_id} in messenger cleaner")
+        logging.error(f)
         sys.exit(1)
 
     caps = driver.capabilities
@@ -62,7 +62,7 @@ def clean_device(device):
         wait.until(EC.presence_of_element_located(
             (By.ACCESSIBILITY_ID, 'Google Messages')))
         
-        logging.debug("App is open")
+        logging.debug(f"{device_id} App is open")
         data = 'cmd notification set_dnd on'
         URL = f'https://api-dev.headspin.io/v0/adb/{device_id}/shell'
         response = requests.post(
@@ -79,19 +79,19 @@ def clean_device(device):
             By.XPATH, './/android.widget.TextView[contains(@text, "e2e_tests_inbound")]')
             if skipped_targets:
                 try:
-                    print("Skipping the intial convo")
+                    logging.debug(f"{device_id}: Skipping the intial convo")
                     initalChat = driver.find_element(By.XPATH, '(//android.view.ViewGroup[@resource-id="com.google.android.apps.messaging:id/swipeableContainer"])[2]')
                     startNum = 3
                     skipped_targets = initalChat.find_elements(
                     By.XPATH, './/android.widget.TextView[contains(@text, "e2e_tests_inbound")]')
                     if skipped_targets:
-                        print("All messages are deleted!!")
+                        logging.debug(f"{device_id}: All messages are deleted!!")
                         sys.exit(0) 
                 except:
-                    print("All messages are deleted!!")
+                    logging.debug(f"{device_id}: All messages are deleted!!")
                     sys.exit(0)
                 else:
-                    print("Not our contact")    
+                    logging.debug(f"{device_id}: Not our contact")    
 
             driver.execute_script('mobile: longClickGesture', {
             'elementId': initalChat.id,
@@ -106,9 +106,9 @@ def clean_device(device):
                     By.XPATH, './/android.widget.TextView[contains(@text, "e2e_tests_inbound")]')
                 contactNames = chat.find_elements(By.XPATH, './/android.widget.TextView')
                 if skipped_targets:
-                    print("This Contact needs Skipped...")
+                    logging.debug(f"{device_id}: This Contact needs Skipped...")
                 else:
-                    print("Adding this contact to be deleted")
+                    logging.debug(f"{device_id}: Adding this contact to be deleted")
                     chat.click()
                     chatCounter +=1
             xpath = '//android.widget.Button[@content-desc="Trash" or @content-desc="Delete" or @content-desc="Bin"]'
@@ -118,7 +118,7 @@ def clean_device(device):
         
 
     finally:
-        print("Quiting Driver in Finally Block")
+        logging.debug(f"{device_id}: Quiting Driver in Finally Block")
         data = 'cmd notification set_dnd off'
         URL = f'https://api-dev.headspin.io/v0/adb/{device_id}/shell'
         response = requests.post(
@@ -127,7 +127,7 @@ def clean_device(device):
                 data=data,
             )
         sid = driver.session_id
-        print(f'{device_id} session link: https://ui.headspin.io/sessions/{sid}/waterfall')
+        logging.info(f'{device_id}: {chatCounter} conversation(s) have been deleted for messagener')
+        logging.info(f'{device_id} session link: https://ui.headspin.io/sessions/{sid}/waterfall')
         driver.quit()
-        logger.info(f"Deleted {chatCounter} for device: {device_id}")
 

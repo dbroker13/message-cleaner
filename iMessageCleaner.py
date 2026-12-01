@@ -12,8 +12,8 @@ import os
 
 def clean_device(device):
     device_id = device['device_id']
-    logging.info(f"Clean {device_id} for iMessage")
-
+    logging.info(f"Cleaning {device_id} for iMessage")
+    deleteConversations = 0
     APITOKEN = os.getenv('Messages_API_Token')
     APPIUM = f'https://appium-dev.headspin.io:443/v0/{APITOKEN}/wd/hub'
     #com.apple.MobileSMS
@@ -34,15 +34,15 @@ def clean_device(device):
     })
 
     try:
-        print("Starting Driver")
+        logging.debug(f"{device_id}: Starting Driver")
         driver = webdriver.Remote(
             command_executor=APPIUM,
             options=options
         )
-        print("Driver Started")
+        logging.debug(f"{device_id}: Driver Started")
     except Exception as f:
-        print("Failed to start Android browser driver:")
-        print(f)
+        logging.error(f"Failed to start appium driver for {device_id} in iMessage cleaner")
+        logging.error(f)
         sys.exit(1)
 
     try:
@@ -61,34 +61,33 @@ def clean_device(device):
 
         for convos in converstations[:7]:
             if "outbound" in convos.text.lower():
-                print("skpping message: " + convos.text)
+                logging.debug(f"{device_id} skpping message: " + convos.text)
             else:
-                print("Deleting convo: " + convos.text)
+                logging.debug(f"{device_id} Deleting convo: " + convos.text)
                 buttons = convos.find_elements(
                     By.XPATH, './/XCUIElementTypeOther/XCUIElementTypeImage[@name="circle"]')
-                print(len(buttons))
+                #logging.debug(len(buttons))
                 buttons[0].click()
+                deleteConversations += 1
 
-                #(//XCUIElementTypeImage[@name="circle"])
         wait.until(EC.presence_of_element_located(
             (By.ACCESSIBILITY_ID, 'Delete'))).click()
 
-        #
         deleteButtons = wait.until(EC.presence_of_all_elements_located(
             (By.XPATH, '//XCUIElementTypeButton[@name="Delete"]')))
-        # 2. Find the first visible button
         visible_button = next((btn for btn in deleteButtons if btn.is_displayed()), None)
 
-        # 3. Click if a visible button exists
         if visible_button:
             visible_button.click()
         else:
-            print("No visible delete button found.")
+            logging.error(f"{device_id}: No visible delete button found.")
+            deleteConversations = 0
 
         time.sleep(8)
     
     finally:
-        print("Quiting Driver in Finally Block")
+        logging.debug(f"{device_id}: Quiting Driver in Finally Block")
         sid = driver.session_id
-        print(f'{device_id} session link: https://ui.headspin.io/sessions/{sid}/waterfall')
+        logging.info(f'{device_id}: {deleteConversations} conversation(s) have been deleted for iMessage')
+        logging.info(f'{device_id} session link: https://ui.headspin.io/sessions/{sid}/waterfall')
         driver.quit()

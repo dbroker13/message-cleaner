@@ -43,7 +43,7 @@ def filter_devices(device_list):
 
         def skip(reason):
             device_list.remove(device)
-            logging.info(f"Skipping {device_id}: {reason}")
+            logging.debug(f"Skipping {device_id}: {reason}")
             skipped.append({"device_id": device_id, "device_address": device_address, "reason": reason})
 
         if device.get("owner_email") is not None:
