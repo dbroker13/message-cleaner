@@ -10,8 +10,8 @@ on:
   # pull_request:
   #   branches: [ "main" ]
 
-  schedule:
-    - cron: '7 18 * * 1-5'
+#  schedule:
+   # - cron: '7 18 * * 1-5'
     
     # - cron : '18 12 * * *'
   # Allows you to run this workflow manually from the Actions tab
